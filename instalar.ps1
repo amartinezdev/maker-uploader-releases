@@ -19,7 +19,9 @@
     $installer = Join-Path $folder $release.file
     curl.exe -fL --progress-bar --connect-timeout 15 --speed-limit 1 --speed-time 30 --retry 2 -o $installer "$url/$($release.file)"
     if ($LASTEXITCODE) { throw $offline }
-    if ((Get-FileHash $installer -Algorithm SHA512).Hash -ne $release.sha512) { throw 'La descarga ha llegado dañada. Vuelve a intentarlo.' }
+    # Sin Get-FileHash: no existe en un PowerShell de Windows abierto desde PowerShell 7.
+    $hash = [BitConverter]::ToString([Security.Cryptography.SHA512]::Create().ComputeHash([IO.File]::ReadAllBytes($installer))) -replace '-'
+    if ($hash -ne $release.sha512) { throw 'La descarga ha llegado dañada. Vuelve a intentarlo.' }
 
     Write-Host 'Instalando...'
     $process = Start-Process $installer -PassThru
